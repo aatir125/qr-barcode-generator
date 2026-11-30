@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Barcode Generator — Code128, CODE39 &amp; EAN13</title>
+<meta name="description" content="Free barcode generator. Make a Code128, CODE39, or EAN13 barcode for products, labels, and inventory. Download as PNG, no sign-up.">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Free QR &amp; Barcode Generator</a>
+  <span>Simple, free tools — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">← All tools</a></p>
+  <h1>Barcode Generator</h1>
+  <p class="lead">Make a barcode for a product, label, or inventory number — then download it as a PNG image to print or share.</p>
+
+  <div class="card">
+    <label for="barcodeText">Text or number to encode</label>
+    <input type="text" id="barcodeText" placeholder="e.g. 123456789012" autocomplete="off">
+    <p class="hint" id="formatHint">Code128 works with letters, numbers, and most symbols.</p>
+    <label for="barcodeFormat">Barcode format</label>
+    <select id="barcodeFormat" onchange="updateHint()">
+      <option value="CODE128" selected>Code128 — letters, numbers &amp; symbols</option>
+      <option value="CODE39">CODE39 — capital letters, numbers &amp; a few symbols</option>
+      <option value="EAN13">EAN13 — 12 or 13 digits (product barcode)</option>
+    </select>
+    <div class="row">
+      <div>
+        <label for="barWidth">Bar width</label>
+        <select id="barWidth">
+          <option value="1">Thin (1)</option>
+          <option value="2" selected>Medium (2)</option>
+          <option value="3">Thick (3)</option>
+          <option value="4">Extra thick (4)</option>
+        </select>
+      </div>
+      <div>
+        <label for="barHeight">Height (px)</label>
+        <select id="barHeight">
+          <option value="50">50</option>
+          <option value="80">80</option>
+          <option value="100" selected>100</option>
+          <option value="150">150</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" onclick="generateBarcode()">Generate barcode</button>
+    <div class="error" id="barcodeError"></div>
+  </div>
+
+  <div class="result" id="barcodeResult">
+    <div>Your barcode</div>
+    <div class="code-output">
+      <svg id="barcode"></svg>
+    </div>
+    <button type="button" class="secondary" id="barcodeDownload" onclick="downloadBarcode()">Download PNG</button>
+  </div>
+
+  <h2>Which format should I use?</h2>
+  <p><strong>Code128</strong> is the best all-round choice — it holds letters, numbers, and symbols, and most scanners read it. <strong>CODE39</strong> is an older format for simple capital-letter and number codes. <strong>EAN13</strong> is the standard 13-digit barcode printed on retail products worldwide.</p>
+  <div class="note">Your text is used only to draw the barcode in your browser. Nothing is uploaded, stored, or shared.</div>
+</main>
+<footer><p><a href="index.html">Free QR &amp; Barcode Generator</a> — no sign-up, nothing you type is sent anywhere.</p></footer>
+<script>
+function showError(msg) {
+  var el = document.getElementById("barcodeError");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+
+function hideError() {
+  document.getElementById("barcodeError").classList.remove("show");
+}
+
+function updateHint() {
+  var format = document.getElementById("barcodeFormat").value;
+  var hint = document.getElementById("formatHint");
+  if (format === "CODE39") {
+    hint.textContent = "CODE39 only accepts capital letters A–Z, numbers 0–9, space, and - . $ / + %.";
+  } else if (format === "EAN13") {
+    hint.textContent = "EAN13 needs 12 or 13 digits only (the check digit is added for you if you enter 12).";
+  } else {
+    hint.textContent = "Code128 works with letters, numbers, and most symbols.";
+  }
+  hideError();
+}
+
+// Friendly validation before drawing, so bad input gets a clear message.
+function validateInput(value, format) {
+  if (!value) {
+    return "Please enter some text or a number first.";
+  }
+  if (format === "CODE128") {
+    for (var i = 0; i < value.length; i++) {
+      var code = value.charCodeAt(i);
+      if (code < 32 || code > 127) {
+        return "Code128 only accepts plain letters, numbers, and symbols. Please remove any special or non-English characters.";
+      }
+    }
+  } else if (format === "CODE39") {
+    if (!/^[A-Z0-9 \-\.\$\/\+\%]+$/.test(value)) {
+      return "CODE39 only accepts capital letters A–Z, numbers 0–9, space, and - . $ / + %. Try Code128 for other characters.";
+    }
+  } else if (format === "EAN13") {
+    if (!/^[0-9]+$/.test(value)) {
+      return "EAN13 only accepts digits (0–9). Please enter numbers only.";
+    }
+    if (value.length !== 12 && value.length !== 13) {
+      return "EAN13 needs exactly 12 or 13 digits. You entered " + value.length + ".";
+    }
+  }
+  return null;
+}
+
+function generateBarcode() {
+  hideError();
+  var value = document.getElementById("barcodeText").value.trim();
+  var format = document.getElementById("barcodeFormat").value;
+  var problem = validateInput(value, format);
+  if (problem) { showError(problem); return; }
+  var width = parseInt(document.getElementById("barWidth").value, 10);
+  var height = parseInt(document.getElementById("barHeight").value, 10);
+  try {
+    JsBarcode("#barcode", value, {
+      format: format,
+      width: width,
+      height: height,
+      displayValue: true,
+      fontSize: 18,
+      margin: 10,
+      background: "#ffffff",
+      lineColor: "#000000"
+    });
+  } catch (e) {
+    showError("That value cannot be drawn as a " + format + " barcode. Please check it and try again.");
+    return;
+  }
+  document.getElementById("barcodeResult").classList.add("show");
+}
+
+function downloadBarcode() {
+  var svg = document.getElementById("barcode");
+  if (!svg || !svg.getAttribute("width")) {
+    showError("Nothing to download yet — click \u201CGenerate barcode\u201D first.");
+    return;
+  }
+  // Serialize the rendered SVG, draw it onto a canvas with a white
+  // background, and download the canvas as a PNG.
+  var xml = new XMLSerializer().serializeToString(svg);
+  var svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  var url = URL.createObjectURL(svgBlob);
+  var img = new Image();
+  img.onload = function () {
+    var canvas = document.createElement("canvas");
+    canvas.width = img.width || parseInt(svg.getAttribute("width"), 10);
+    canvas.height = img.height || parseInt(svg.getAttribute("height"), 10);
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "barcode.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+  img.onerror = function () {
+    URL.revokeObjectURL(url);
+    showError("The PNG download did not work in this browser. Please try again or use a different browser.");
+  };
+  img.src = url;
+}
+</script>
+</body>
+</html>

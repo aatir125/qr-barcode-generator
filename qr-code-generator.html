@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free QR Code Generator — Text, URL &amp; Wi-Fi QR Codes</title>
+<meta name="description" content="Free QR code generator. Turn any link or text into a QR code, or make a Wi-Fi QR code so guests can join your network by scanning. Download as PNG, no sign-up.">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header class="site">
+  <a href="index.html">Free QR &amp; Barcode Generator</a>
+  <span>Simple, free tools — no sign-up needed</span>
+</header>
+<main>
+  <p class="back"><a href="index.html">← All tools</a></p>
+  <h1>QR Code Generator</h1>
+  <p class="lead">Turn a link or text into a QR code — or make a Wi-Fi QR code so guests can join your network just by scanning.</p>
+
+  <div class="card">
+    <div class="tabs">
+      <button type="button" id="tabText" class="active" onclick="setMode('text')">Text / Link</button>
+      <button type="button" id="tabWifi" onclick="setMode('wifi')">Wi-Fi</button>
+    </div>
+
+    <div id="textMode">
+      <label for="qrText">Text or link</label>
+      <textarea id="qrText" placeholder="https://example.com">https://example.com</textarea>
+      <p class="hint">Any text works: a website link, a phone number, or a short message.</p>
+    </div>
+
+    <div id="wifiMode" style="display:none">
+      <label for="ssid">Network name (SSID)</label>
+      <input type="text" id="ssid" placeholder="HomeNet" autocomplete="off">
+      <label for="wifiPassword">Wi-Fi password</label>
+      <input type="password" id="wifiPassword" placeholder="Your Wi-Fi password" autocomplete="off">
+      <label for="security">Security type</label>
+      <select id="security">
+        <option value="WPA">WPA / WPA2</option>
+        <option value="WEP">WEP</option>
+        <option value="nopass">None (open network)</option>
+      </select>
+      <p class="hint">Leave the password blank for an open network. Your details stay in your browser — they are never sent anywhere.</p>
+    </div>
+
+    <label for="qrSize">Size</label>
+    <select id="qrSize">
+      <option value="256" selected>256 × 256 px (good for screens)</option>
+      <option value="512">512 × 512 px (good for printing)</option>
+      <option value="128">128 × 128 px (small)</option>
+    </select>
+    <button type="button" onclick="generateQR()">Generate QR code</button>
+    <div class="error" id="qrError"></div>
+  </div>
+
+  <div class="result" id="qrResult">
+    <div>Your QR code</div>
+    <div class="code-output" id="qrOutput"></div>
+    <div class="encoded" id="qrEncoded" style="display:none"></div>
+    <button type="button" class="secondary" id="qrDownload" onclick="downloadQR()">Download PNG</button>
+  </div>
+
+  <h2>How it works</h2>
+  <p>For a normal QR code, the text you type is stored in the code itself — anyone who scans it sees that text or opens that link. For Wi-Fi, the code holds your network name and password in the standard format (WIFI:T:WPA;S:name;P:password;;), so a phone can join the network without typing anything.</p>
+  <div class="note">Your text and Wi-Fi details are used only to draw the code in your browser. Nothing is uploaded, stored, or shared. Only share a Wi-Fi QR code with people you trust to use your network.</div>
+</main>
+<footer><p><a href="index.html">Free QR &amp; Barcode Generator</a> — no sign-up, nothing you type is sent anywhere.</p></footer>
+<script>
+var mode = "text";
+var currentSize = 256;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabText").classList.toggle("active", m === "text");
+  document.getElementById("tabWifi").classList.toggle("active", m === "wifi");
+  document.getElementById("textMode").style.display = m === "text" ? "block" : "none";
+  document.getElementById("wifiMode").style.display = m === "wifi" ? "block" : "none";
+  hideError();
+}
+
+function showError(msg) {
+  var el = document.getElementById("qrError");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+
+function hideError() {
+  document.getElementById("qrError").classList.remove("show");
+}
+
+// Escape the characters that are special in the Wi-Fi QR format.
+function escapeWifi(s) {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/:/g, "\\:").replace(/"/g, '\\"');
+}
+
+// Build the standard Wi-Fi QR string, e.g. WIFI:T:WPA;S:HomeNet;P:secret123;;
+function buildWifiString(ssid, password, security) {
+  if (security === "nopass") {
+    return "WIFI:T:nopass;S:" + escapeWifi(ssid) + ";;";
+  }
+  return "WIFI:T:" + security + ";S:" + escapeWifi(ssid) + ";P:" + escapeWifi(password) + ";;";
+}
+
+function generateQR() {
+  hideError();
+  var text;
+  if (mode === "wifi") {
+    var ssid = document.getElementById("ssid").value.trim();
+    var password = document.getElementById("wifiPassword").value;
+    var security = document.getElementById("security").value;
+    if (!ssid) { showError("Please enter your network name (SSID)."); return; }
+    if (security !== "nopass" && !password) { showError("Please enter your Wi-Fi password, or choose security type \u201CNone\u201D for an open network."); return; }
+    text = buildWifiString(ssid, password, security);
+  } else {
+    text = document.getElementById("qrText").value.trim();
+    if (!text) { showError("Please enter some text or a link first."); return; }
+  }
+  currentSize = parseInt(document.getElementById("qrSize").value, 10) || 256;
+  var out = document.getElementById("qrOutput");
+  out.innerHTML = ""; // clear any previous code before drawing a new one
+  try {
+    new QRCode(out, {
+      text: text,
+      width: currentSize,
+      height: currentSize,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch (e) {
+    showError("That text is too long for a QR code. Please shorten it and try again.");
+    return;
+  }
+  var encoded = document.getElementById("qrEncoded");
+  if (mode === "wifi") {
+    encoded.textContent = "Encoded: " + text;
+    encoded.style.display = "block";
+  } else {
+    encoded.style.display = "none";
+  }
+  document.getElementById("qrResult").classList.add("show");
+}
+
+function downloadQR() {
+  var out = document.getElementById("qrOutput");
+  var canvas = out.querySelector("canvas");
+  var dataUrl;
+  if (canvas) {
+    // qrcodejs draws on a canvas: use it directly.
+    dataUrl = canvas.toDataURL("image/png");
+  } else {
+    // Fallback: qrcodejs also renders an <img>; use its data URL.
+    var img = out.querySelector("img");
+    if (!img || !img.src) { showError("Nothing to download yet — click \u201CGenerate QR code\u201D first."); return; }
+    dataUrl = img.src;
+  }
+  var a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = "qr-code-" + currentSize + "px.png";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+</script>
+</body>
+</html>
